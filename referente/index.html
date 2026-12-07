@@ -34,6 +34,7 @@ main { margin-top: -46px; display: grid; gap: 16px; padding-bottom: 36px; positi
 .card { background: var(--card); border-radius: 22px; padding: 22px; box-shadow: 0 6px 24px rgba(40,30,90,.08); min-width: 0; }
 .card h2 { margin: 0 0 4px; font-size: 21px; }
 .sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.colgrp { margin: 6px 0 2px; font-size: 14px; }
 .steps { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 4px; }
 .cols { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 4px; vertical-align: middle; }
 .cols span { background: var(--field); border-radius: 8px; padding: 2px 8px; font-size: 12px; color: var(--ink); }
@@ -93,15 +94,14 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
 <section class="card" aria-labelledby="h-up">
   <h2 id="h-up">1. Subí la exportación de Skylab</h2>
   <ol class="steps">
-    <li>Abrí Skylab y, en la barra <b>Buscar</b> de abajo, escribí <b>tablero</b> y apretá Enter.</li>
-    <li>Hacé clic en <b>Tablero de Ventas (Informes Varios)</b>.</li>
+    <li>Entrá al <b>Tablero de Ventas</b>.</li>
     <li>En <b>Fecha Desde</b> y <b>Fecha Hasta</b> poné la <b>semana o el mes</b> que quieras ver.</li>
-    <li>Marcá las columnas de abajo (con Ctrl + clic): las de la lista <b>Columnas a Mostrar</b> y las de <b>Columnas Calculadas a Mostrar</b>.</li>
-    <li>Tocá <b>Generar Consulta</b> y después <b>Exp. a Excel</b>: el archivo se descarga a tu equipo.</li>
-    <li>Subí ese archivo acá. Si trae datos de más, la calculadora los ignora.</li>
+    <li>Seleccioná las columnas:
+      <div class="colgrp"><b>Columnas a Mostrar:</b> <span class="cols"><span>Fecha</span><span>Nombre del Vendedor</span><span>Tipo de Producto</span><span>Rubro</span><span>Nombre de la Sucursal</span><span>Descripción del Artículo</span><span>Comprobante</span></span></div>
+      <div class="colgrp"><b>Columnas Calculadas a Mostrar:</b> <span class="cols"><span>Cantidad</span><span>Total bruto sin fin.</span><span>Cant.de Tickets</span></span></div>
+    </li>
+    <li>Tocá <b>Exp. a Excel</b> y subí ese archivo acá.</li>
   </ol>
-  <p class="sub"><b>Columnas a Mostrar:</b> <span class="cols"><span>Fecha</span><span>Nombre del Vendedor</span><span>Tipo de Producto</span><span>Rubro</span><span>Nombre de la Sucursal</span><span>Descripción del Artículo</span><span>Comprobante</span></span></p>
-  <p class="sub"><b>Columnas Calculadas a Mostrar:</b> <span class="cols"><span>Cantidad</span><span>Total bruto sin fin.</span><span>Cant.de Tickets</span></span></p>
   <p class="sub" hidden>Columnas que usa la calculadora (el resto se ignora): <span class="cols"><span>Fecha</span><span>Nombre del Vendedor</span><span>Nombre de la Sucursal</span><span>Comprobante</span><span>Cantidad</span><span>Cant. de Tickets</span><span>Tipo de Producto</span><span>Rubro</span><span>Descripción del Artículo</span><span>Total bruto sin fin.</span></span></p>
   <p class="sub">El archivo se lee en tu equipo: <b>no se sube a ningún lado</b> y no se leen los datos de los clientes.</p>
   <label class="drop" id="drop" for="file"><b>Arrastrá el archivo acá o tocá para elegirlo</b><small>Excel (.xlsx o .xls) o CSV</small></label>
