@@ -346,21 +346,112 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
   $('tbody').addEventListener('click', e => { const tr = e.target.closest('tr'); if (!tr) return; sel = decodeURIComponent(tr.dataset.n); render(); $('detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
   document.querySelector('#team thead').addEventListener('click', e => { const th = e.target.closest('th.s'); if (!th) return; const k = th.dataset.k; sortDir = sortK === k ? -sortDir : (k === 'name' ? 1 : -1); sortK = k; render(); });
   $('lbody').addEventListener('change', e => { const i = e.target.closest('.price'); if (!i) return; const v = parseInt(String(i.value).replace(/\D/g, ''), 10); if (v > 0) { prices[i.dataset.k] = v; DATA.autoPrice[i.dataset.k] = false; } render(); });
-  $('dl').addEventListener('click', () => {
-    if (!DATA || !DATA.vs || !window.XLSX) return;
-    const suc = $('suc').value || 'Todas las sucursales';
-    const head = ['Vendedor', 'Productos', 'Tickets', 'Art. x ticket', 'Nivel', 'Faltan para 2,0', 'Ventas de celular', 'Salieron solas', ...ADDS.map(a => 'Sin ' + a.label.toLowerCase()), 'No facturado ($)'];
-    const body = DATA.vs.map(v => [v.name, v.prod, v.tk, v.tk ? Math.round(v.idx * 100) / 100 : '', level(v.idx)[1], Math.max(0, Math.ceil(2 * v.tk - v.prod)), v.cel, v.solo, ...ADDS.map(a => v.miss[a.k]), Math.round(v.lost)]);
-    const P = DATA.vs.reduce((s, v) => s + v.prod, 0), T = DATA.vs.reduce((s, v) => s + v.tk, 0);
-    body.push(['TOTAL PDV', P, T, T ? Math.round(P / T * 100) / 100 : '', T ? level(P / T)[1] : '', Math.max(0, Math.ceil(2 * T - P)), DATA.vs.reduce((s, v) => s + v.cel, 0), DATA.vs.reduce((s, v) => s + v.solo, 0), ...ADDS.map(a => DATA.vs.reduce((s, v) => s + v.miss[a.k], 0)), Math.round(DATA.vs.reduce((s, v) => s + v.lost, 0))]);
-    const top = [['Informe Art. x ticket · Riiing'], ['Sucursal', suc], ['Período', DATA.plabel], []];
-    const ws1 = XLSX.utils.aoa_to_sheet([...top, head, ...body]);
-    ws1['!cols'] = head.map((h, i) => ({ wch: i === 0 ? 30 : Math.max(12, h.length + 2) }));
-    const prc = [['Adicional', 'Precio promedio ($)', 'Precio tomado de'], ...ADDS.map(a => [a.label, prices[a.k], DATA.autoPrice[a.k] ? (DATA.src[a.k] === 'archivo' ? 'Tus ventas' : 'Plantilla') : 'Lo cambiaste vos'])];
-    const ws2 = XLSX.utils.aoa_to_sheet(prc); ws2['!cols'] = [{ wch: 34 }, { wch: 20 }, { wch: 20 }];
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws1, 'Equipo'); XLSX.utils.book_append_sheet(wb, ws2, 'Precios usados');
-    const safe = s => String(s).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 40);
-    XLSX.writeFile(wb, 'ArtxTicket_' + safe(suc) + '_' + safe(DATA.plabel) + '.xlsx');
+  let excelLib = null;
+  const loadExcel = () => excelLib || (excelLib = new Promise((ok, ko) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+    sc.onload = () => ok(window.ExcelJS); sc.onerror = () => { excelLib = null; ko(new Error('net')); };
+    document.head.appendChild(sc);
+  }));
+  $('dl').addEventListener('click', async () => {
+    if (!DATA || !DATA.vs) return;
+    const btn = $('dl'), txt = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Armando el informe…';
+    try {
+      const ExcelJS = await loadExcel();
+      const suc = $('suc').value || 'Todas las sucursales';
+      const C = { violet: 'FF7459FF', vsoft: 'FFEEEAFF', vink: 'FF5B41E6', green: 'FF4EBFAA', gsoft: 'FFE4F6F2', gink: 'FF2F9E8A', csoft: 'FFFDEBE8', cink: 'FFC9503F', ink: 'FF3B3B3B', muted: 'FF6F6C7A', line: 'FFE7E5EF', zebra: 'FFF7F6FB', white: 'FFFFFFFF' };
+      const F = 'Century Gothic';
+      const fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } });
+      const lvlStyle = name => name === 'Alto rendimiento' ? [C.gsoft, C.gink] : name === 'Buen avance' ? [C.vsoft, C.vink] : [C.csoft, C.cink];
+      const logo = document.querySelector('img[alt="Riiing"]');
+      const wb = new ExcelJS.Workbook(); wb.creator = 'Riiing';
+      const logoId = logo ? wb.addImage({ base64: logo.src, extension: 'png' }) : null;
+      const banner = (ws, ncol, sub) => {
+        ws.views = [{ showGridLines: false }];
+        for (let r = 1; r <= 3; r++) for (let c = 1; c <= ncol; c++) ws.getCell(r, c).fill = fill(C.violet);
+        ws.getRow(1).height = 12; ws.getRow(2).height = 34; ws.getRow(3).height = 22; ws.getRow(4).height = 6;
+        for (let c = 1; c <= ncol; c++) ws.getCell(4, c).fill = fill(C.green);
+        const t = ws.getCell(2, 1); t.value = 'Art. x ticket de tu equipo'; t.font = { name: F, size: 18, bold: true, color: { argb: C.white } }; t.alignment = { vertical: 'middle', indent: 1 };
+        const st = ws.getCell(3, 1); st.value = sub; st.font = { name: F, size: 11, color: { argb: C.white } }; st.alignment = { vertical: 'top', indent: 1 };
+        if (logoId !== null) { const h = 26, w = Math.round(h * (logo.naturalWidth || 120) / (logo.naturalHeight || 30)); ws.addImage(logoId, { tl: { col: ncol - 0.95, row: 1.25 }, ext: { width: w, height: h } }); }
+      };
+      const header = (ws, rowN, cols) => {
+        const r = ws.getRow(rowN); r.height = 48;
+        cols.forEach((h, i) => { const c = r.getCell(i + 1); c.value = h; c.fill = fill(C.violet); c.font = { name: F, size: 10, bold: true, color: { argb: C.white } }; c.alignment = { vertical: 'middle', horizontal: i ? 'center' : 'left', wrapText: true, indent: i ? 0 : 1 }; });
+      };
+      const cellBase = (c, zebra) => { c.font = { name: F, size: 11, color: { argb: C.ink } }; c.fill = fill(zebra ? C.zebra : C.white); c.border = { bottom: { style: 'thin', color: { argb: C.line } } }; c.alignment = { vertical: 'middle', horizontal: 'center' }; };
+      const note = (ws, rowN, ncol, text) => { ws.mergeCells(rowN, 1, rowN, ncol); const c = ws.getCell(rowN, 1); c.value = text; c.font = { name: F, size: 10, italic: true, color: { argb: C.muted } }; c.alignment = { wrapText: true, vertical: 'top', indent: 1 }; ws.getRow(rowN).height = 32; };
+
+      // Hoja 1: equipo
+      const head = ['Vendedor', 'Productos', 'Tickets', 'Art. x ticket', 'Nivel', 'Faltan para 2,0', 'Ventas de celular', 'Salieron solas', ...ADDS.map(a => 'Sin ' + a.label.toLowerCase()), 'No facturado ($)'];
+      const N = head.length;
+      const ws = wb.addWorksheet('Equipo');
+      banner(ws, N, 'Sucursal: ' + suc + '   ·   Período: ' + DATA.plabel);
+      header(ws, 6, head);
+      const rowsOut = DATA.vs.map(v => [v.name, v.prod, v.tk, v.tk ? v.idx : null, level(v.idx)[1], Math.max(0, Math.ceil(2 * v.tk - v.prod)), v.cel, v.solo, ...ADDS.map(a => v.miss[a.k]), Math.round(v.lost)]);
+      const P = DATA.vs.reduce((s, v) => s + v.prod, 0), T = DATA.vs.reduce((s, v) => s + v.tk, 0), sum = f => DATA.vs.reduce((s, v) => s + f(v), 0);
+      const tot = ['Total PDV', P, T, T ? P / T : null, T ? level(P / T)[1] : '', Math.max(0, Math.ceil(2 * T - P)), sum(v => v.cel), sum(v => v.solo), ...ADDS.map(a => sum(v => v.miss[a.k])), Math.round(sum(v => v.lost))];
+      rowsOut.forEach((vals, i) => {
+        const r = ws.getRow(7 + i); r.height = 22;
+        vals.forEach((val, j) => {
+          const c = r.getCell(j + 1); c.value = val; cellBase(c, i % 2);
+          if (j === 0) { c.alignment = { vertical: 'middle', indent: 1 }; c.font = { name: F, size: 11, bold: true, color: { argb: C.ink } }; }
+          if (j === 3) { c.numFmt = '0.00'; c.font = { name: F, size: 11, bold: true, color: { argb: C.violet } }; }
+          if (j === 4) { const [bg, fg] = lvlStyle(val); c.fill = fill(bg); c.font = { name: F, size: 10, bold: true, color: { argb: fg } }; }
+          if (j === N - 1) { c.numFmt = '"$" #,##0'; c.font = { name: F, size: 11, bold: true, color: { argb: C.cink } }; c.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 }; }
+        });
+      });
+      const tr = ws.getRow(7 + rowsOut.length); tr.height = 26;
+      tot.forEach((val, j) => {
+        const c = tr.getCell(j + 1); c.value = val; c.fill = fill(C.violet);
+        c.font = { name: F, size: 11, bold: true, color: { argb: C.white } };
+        c.alignment = j === 0 ? { vertical: 'middle', indent: 1 } : j === N - 1 ? { vertical: 'middle', horizontal: 'right', indent: 1 } : { vertical: 'middle', horizontal: 'center' };
+        if (j === 3) c.numFmt = '0.00';
+        if (j === N - 1) c.numFmt = '"$" #,##0';
+      });
+      const nr = 9 + rowsOut.length;
+      note(ws, nr, N, 'Nivel: oportunidad de sumar = menos de 1,5 · buen avance = de 1,5 a 1,99 · alto rendimiento = 2 o más productos por ticket.');
+      note(ws, nr + 1, N, 'No facturado: lo que se podría haber sumado si cada venta de celular hubiera llevado los adicionales que le faltaron, a su precio promedio. No es plata perdida: es la oportunidad de venta.');
+      ws.columns.forEach((col, i) => { col.width = i === 0 ? 30 : i === 4 ? 22 : i === N - 1 ? 20 : 14; });
+      ws.views = [{ showGridLines: false, state: 'frozen', ySplit: 6, xSplit: 1 }];
+
+      // Hoja 2: precios usados
+      const ws2 = wb.addWorksheet('Precios usados');
+      const h2 = ['Adicional', 'Tickets con celular sin…', 'Precio promedio ($)', 'Precio tomado de', 'No facturado ($)'];
+      banner(ws2, h2.length, 'Precios usados para calcular lo no facturado   ·   ' + DATA.plabel);
+      header(ws2, 6, h2);
+      ADDS.forEach((a, i) => {
+        const miss = sum(v => v.miss[a.k]);
+        const src = DATA.autoPrice[a.k] ? (DATA.src[a.k] === 'archivo' ? 'Tus ventas' : 'Plantilla') : 'Lo cambiaste vos';
+        const r = ws2.getRow(7 + i); r.height = 22;
+        [a.label, miss, prices[a.k], src, Math.round(miss * prices[a.k])].forEach((val, j) => {
+          const c = r.getCell(j + 1); c.value = val; cellBase(c, i % 2);
+          if (j === 0) { c.alignment = { vertical: 'middle', indent: 1 }; c.font = { name: F, size: 11, bold: true, color: { argb: C.ink } }; }
+          if (j === 2) c.numFmt = '"$" #,##0';
+          if (j === 3) { const [bg, fg] = src === 'Tus ventas' ? [C.gsoft, C.gink] : src === 'Plantilla' ? [C.vsoft, C.vink] : [C.csoft, C.cink]; c.fill = fill(bg); c.font = { name: F, size: 10, bold: true, color: { argb: fg } }; }
+          if (j === 4) { c.numFmt = '"$" #,##0'; c.font = { name: F, size: 11, bold: true, color: { argb: C.cink } }; c.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 }; }
+        });
+      });
+      const t2 = ws2.getRow(7 + ADDS.length); t2.height = 26;
+      ['Total no facturado en el PDV', '', '', '', Math.round(sum(v => v.lost))].forEach((val, j) => {
+        const c = t2.getCell(j + 1); c.value = val; c.fill = fill(C.violet); c.font = { name: F, size: 11, bold: true, color: { argb: C.white } };
+        c.alignment = j === 4 ? { vertical: 'middle', horizontal: 'right', indent: 1 } : { vertical: 'middle', indent: 1 };
+        if (j === 4) c.numFmt = '"$" #,##0';
+      });
+      note(ws2, 9 + ADDS.length, h2.length, 'Tus ventas = promedio al que se vendió ese adicional en el período (sin financiación) · Plantilla = precio de referencia, porque no hubo ventas · Lo cambiaste vos = editado a mano.');
+      ws2.getRow(9 + ADDS.length).height = 44;
+      ws2.columns.forEach((col, i) => { col.width = [34, 16, 18, 20, 20][i]; });
+      ws2.views = [{ showGridLines: false, state: 'frozen', ySplit: 6 }];
+
+      const buf = await wb.xlsx.writeBuffer();
+      const safe = s => String(s).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 40);
+      const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const aEl = document.createElement('a'); aEl.href = url; aEl.download = 'ArtxTicket_' + safe(suc) + '_' + safe(DATA.plabel) + '.xlsx';
+      document.body.appendChild(aEl); aEl.click(); aEl.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (e) {
+      alert('No se pudo armar el informe. Revisá tu conexión a internet y volvé a intentar.');
+    } finally { btn.disabled = false; btn.textContent = txt; }
   });
   $('copy').addEventListener('click', () => {
     const text = $('dWa').textContent, ta = $('copyta');
