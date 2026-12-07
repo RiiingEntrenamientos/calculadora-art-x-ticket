@@ -34,6 +34,11 @@ main { margin-top: -46px; display: grid; gap: 16px; padding-bottom: 36px; positi
 .card { background: var(--card); border-radius: 22px; padding: 22px; box-shadow: 0 6px 24px rgba(40,30,90,.08); min-width: 0; }
 .card h2 { margin: 0 0 4px; font-size: 21px; }
 .sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.steps { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 4px; }
+.cols { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 4px; vertical-align: middle; }
+.cols span { background: var(--field); border-radius: 8px; padding: 2px 8px; font-size: 12px; color: var(--ink); }
+.legend { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); margin-top: 12px; }
+.warn { background: var(--coral-soft); color: var(--coral-ink); border-radius: 12px; padding: 8px 12px; font-size: 14px; margin-top: 10px; }
 .drop { display: block; border: 3px dashed #b9aefc; border-radius: 20px; padding: 28px; text-align: center; background: #fff; cursor: pointer; }
 .drop.over { background: var(--violet-soft); }
 .drop b { color: var(--violet-ink); font-size: 20px; display: block; margin-bottom: 6px; }
@@ -87,7 +92,18 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
 
 <section class="card" aria-labelledby="h-up">
   <h2 id="h-up">1. Subí la exportación de Skylab</h2>
-  <p class="sub">En Skylab: <b>Ventas</b> → consulta del período (por ejemplo, la semana) → exportar a Excel. El archivo se lee en tu equipo: <b>no se sube a ningún lado</b> y no se leen los datos de los clientes.</p>
+  <ol class="steps">
+    <li>Abrí Skylab y, en la barra <b>Buscar</b> de abajo, escribí <b>tablero</b> y apretá Enter.</li>
+    <li>Hacé clic en <b>Tablero de Ventas (Informes Varios)</b>.</li>
+    <li>En <b>Fecha Desde</b> y <b>Fecha Hasta</b> poné la <b>semana o el mes</b> que quieras ver.</li>
+    <li>Marcá las columnas de abajo (con Ctrl + clic): las de la lista <b>Columnas a Mostrar</b> y las de <b>Columnas Calculadas a Mostrar</b>.</li>
+    <li>Tocá <b>Generar Consulta</b> y después <b>Exp. a Excel</b>: el archivo se descarga a tu equipo.</li>
+    <li>Subí ese archivo acá. Si trae datos de más, la calculadora los ignora.</li>
+  </ol>
+  <p class="sub"><b>Columnas a Mostrar:</b> <span class="cols"><span>Fecha</span><span>Nombre del Vendedor</span><span>Tipo de Producto</span><span>Rubro</span><span>Nombre de la Sucursal</span><span>Descripción del Artículo</span><span>Comprobante</span></span></p>
+  <p class="sub"><b>Columnas Calculadas a Mostrar:</b> <span class="cols"><span>Cantidad</span><span>Total bruto sin fin.</span><span>Cant.de Tickets</span></span></p>
+  <p class="sub" hidden>Columnas que usa la calculadora (el resto se ignora): <span class="cols"><span>Fecha</span><span>Nombre del Vendedor</span><span>Nombre de la Sucursal</span><span>Comprobante</span><span>Cantidad</span><span>Cant. de Tickets</span><span>Tipo de Producto</span><span>Rubro</span><span>Descripción del Artículo</span><span>Total bruto sin fin.</span></span></p>
+  <p class="sub">El archivo se lee en tu equipo: <b>no se sube a ningún lado</b> y no se leen los datos de los clientes.</p>
   <label class="drop" id="drop" for="file"><b>Arrastrá el archivo acá o tocá para elegirlo</b><small>Excel (.xlsx o .xls) o CSV</small></label>
   <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
   <div class="actions"><button class="ghost" type="button" id="demo">Ver un ejemplo con datos inventados</button></div>
@@ -96,18 +112,24 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
 
 <section class="card" id="res" hidden aria-labelledby="h-res">
   <div class="filters"><h2 id="h-res" style="margin:0 12px 0 0">2. Resultado</h2><span class="chip way" id="period"></span><span class="chip start" id="demotag" hidden>Datos de ejemplo</span>
-    <select id="suc" aria-label="Sucursal"></select></div>
+    <select id="suc" aria-label="Sucursal"></select>
+    <select id="pmode" aria-label="Ver por"><option value="all">Todo el archivo</option><option value="week">Por semana</option><option value="month">Por mes</option></select>
+    <select id="pval" aria-label="Período" hidden></select></div>
+  <div class="note" id="cover"></div>
+  <div class="warn" id="pwarn" hidden></div>
   <div class="kpis">
     <div class="kpi"><div class="l">Art. x Ticket</div><div class="v big" id="kIdx">—</div><span class="chip" id="kChip"></span></div>
     <div class="kpi"><div class="l">Productos / Tickets</div><div class="v" id="kPT">—</div></div>
     <div class="kpi"><div class="l">Faltan para 2,0</div><div class="v" id="kGap">—</div></div>
     <div class="kpi"><div class="l">Ventas de celular que salieron solas</div><div class="v" id="kSolo">—</div></div>
   </div>
+  <div class="legend"><b>Nivel:</b><span class="chip start">Oportunidad de sumar</span> menos de 1,5 <span class="chip way">Buen avance</span> de 1,5 a 1,99 <span class="chip goal">Alto rendimiento</span> 2 o más productos por ticket</div>
 </section>
 
 <section class="card" id="team" hidden aria-labelledby="h-team">
   <h2 id="h-team">3. Tu equipo</h2>
-  <p class="sub">Tocá un vendedor para ver su detalle y copiar su resumen.</p>
+  <div class="filters" style="justify-content:space-between"><p class="sub" style="margin:0">Tocá un vendedor para ver su detalle y copiar su resumen.</p><button class="btn" type="button" id="dl">Descargar informe (Excel)</button></div>
+  <p class="note" style="margin:0 0 10px"><b>No facturado:</b> lo que se podría haber sumado si cada venta de celular de ese vendedor hubiera llevado los adicionales que le faltaron (hidrogel, funda, cargador, auriculares, garantía), a su precio promedio. No es plata perdida: es la oportunidad de venta.</p>
   <div class="tablebox"><table>
     <thead><tr><th class="s" data-k="name">Vendedor</th><th class="s r" data-k="prod">Productos</th><th class="s r" data-k="tk">Tickets</th><th class="s r" data-k="idx">Art/Tk</th><th>Nivel</th><th class="s r" data-k="cel">Ventas de celular</th><th class="s r" data-k="solo">Solos</th><th class="s r" data-k="lost">No facturado</th></tr></thead>
     <tbody id="tbody"></tbody>
@@ -131,10 +153,10 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
 
 <section class="card" id="lost" hidden aria-labelledby="h-lost">
   <h2 id="h-lost">4. Lo que se dejó de facturar</h2>
-  <p class="sub">Tickets con celular que salieron <b>sin</b> cada adicional × precio promedio. El precio sale de las ventas de ese adicional en el mismo archivo (sin financiación); si no hubo ventas, usa el de la plantilla. Podés cambiarlo.</p>
-  <div class="tablebox"><table><thead><tr><th>Adicional</th><th class="r">Tickets con celular sin…</th><th class="r">Precio promedio</th><th>Origen</th><th class="r">No facturado</th></tr></thead><tbody id="lbody"></tbody></table></div>
-  <div class="total"><span>Total no facturado en el período</span><b id="lTot"></b></div>
-  <p class="note">Se cuenta por ticket: un ticket con celular "sin hidrogel" es uno donde no hay ningún hidrogel en ese comprobante.</p>
+  <p class="sub">Tickets con celular que salieron <b>sin</b> cada adicional × precio promedio. <b>Precio tomado de:</b> "Tus ventas" = el promedio al que se vendió ese adicional en el período (sin financiación); "Plantilla" = un precio de referencia, porque en el período no hubo ventas de ese adicional; "Lo cambiaste vos" = lo editaste a mano. Podés cambiar cualquier precio.</p>
+  <div class="tablebox"><table><thead><tr><th>Adicional</th><th class="r">Tickets con celular sin…</th><th class="r">Precio promedio</th><th>Precio tomado de</th><th class="r">No facturado</th></tr></thead><tbody id="lbody"></tbody></table></div>
+  <div class="total"><span>Total no facturado en el PDV en este período</span><b id="lTot"></b></div>
+  <p class="note">Se cuenta por ticket: un ticket con celular "sin hidrogel" es uno donde no hay ningún hidrogel en ese comprobante. Es una estimación de la oportunidad: muestra cuánto más se podría haber vendido si cada celular salía con todos sus adicionales.</p>
 </section>
 
 </main>
@@ -146,7 +168,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
   const fmtInt = n => Math.round(n).toLocaleString('es-AR');
   const fmt2 = x => x.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const money = n => '$' + fmtInt(n);
-  const level = v => v >= 2 ? ['goal', 'Objetivo'] : v >= 1.5 ? ['way', 'En camino'] : ['start', 'Partida'];
+  const level = v => v >= 2 ? ['goal', 'Alto rendimiento'] : v >= 1.5 ? ['way', 'Buen avance'] : ['start', 'Oportunidad de sumar'];
   const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
   // Adicionales que buscamos en cada ticket con celular. Precio de plantilla si el archivo no tiene ventas de ese adicional.
   const ADDS = [
@@ -200,9 +222,46 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
     return { ap, V };
   }
   function lostOf(v) { return ADDS.reduce((s, a) => s + v.miss[a.k] * prices[a.k], 0); }
+  const dkey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const ddmm = d => d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+  const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function periods(mode) {
+    const m = new Map();
+    DATA.rows.forEach(r => {
+      if (!r.fecha) return;
+      if (mode === 'week') { const a = monday(r.fecha), b = new Date(a); b.setDate(a.getDate() + 6); m.set('w' + dkey(a), { label: 'Semana ' + ddmm(a) + ' → ' + ddmm(b), a: dkey(a), b: dkey(b) }); }
+      else { const k = r.fecha.getFullYear() * 100 + r.fecha.getMonth() + 1; m.set('m' + k, { label: MES[r.fecha.getMonth()].replace(/^./, c => c.toUpperCase()) + ' ' + r.fecha.getFullYear(), a: k * 100 + 1, b: k * 100 + 31 }); }
+    });
+    return [...m.values()].sort((x, y) => y.a - x.a);
+  }
+  function fillPeriods() {
+    const mode = $('pmode').value, pv = $('pval');
+    if (mode === 'all') { pv.hidden = true; pv.innerHTML = ''; return; }
+    const ps = periods(mode);
+    pv.innerHTML = ps.map(v => `<option value="${v.a}-${v.b}">${v.label}</option>`).join('');
+    pv.hidden = !ps.length;
+  }
   function render() {
     const suc = $('suc').value;
-    const rows = DATA.rows.filter(r => !suc || r.suc === suc);
+    let rows = DATA.rows.filter(r => !suc || r.suc === suc);
+    const mode = $('pmode').value, pv = $('pval').value;
+    let plabel = DATA.cover;
+    $('pwarn').hidden = true;
+    if (mode !== 'all' && pv) {
+      const [a, b] = pv.split('-').map(Number);
+      rows = rows.filter(r => r.fecha && dkey(r.fecha) >= a && dkey(r.fecha) <= b);
+      plabel = $('pval').selectedOptions[0].textContent;
+      const days = new Set(rows.map(r => dkey(r.fecha))).size;
+      const all = DATA.rows.filter(r => r.fecha).map(r => dkey(r.fecha));
+      const firstDay = Math.min(...all), lastDay = Math.max(...all);
+      const realEnd = mode === 'month' ? dkey(new Date(Math.floor(a / 10000), Math.floor(a / 100) % 100, 0)) : b;
+      if (firstDay > a || lastDay < realEnd) {
+        $('pwarn').textContent = 'Ojo: el archivo no cubre ' + (mode === 'week' ? 'toda la semana' : 'todo el mes') + ' (tiene ventas de ' + days + ' día' + (days === 1 ? '' : 's') + '). El resultado puede estar incompleto: exportá el período completo.';
+        $('pwarn').hidden = false;
+      }
+    }
+    DATA.plabel = plabel;
     const { ap, V } = analyze(rows);
     ADDS.forEach(a => { if (!(a.k in prices) || DATA.autoPrice[a.k]) { prices[a.k] = Math.round(ap[a.k].p); DATA.autoPrice[a.k] = true; DATA.src[a.k] = ap[a.k].src; } });
     const vs = Object.values(V).filter(v => v.tk || v.prod);
@@ -220,7 +279,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
     // no facturado total
     let tot = 0;
     $('lbody').innerHTML = ADDS.map(a => { const n = vs.reduce((s, v) => s + v.miss[a.k], 0), m = n * prices[a.k]; tot += m;
-      return `<tr><td><b>${a.label}</b></td><td class="r">${fmtInt(n)}</td><td class="r"><input class="price" data-k="${a.k}" value="${fmtInt(prices[a.k])}" inputmode="numeric" aria-label="Precio promedio ${a.label}"></td><td><span class="chip ${DATA.src[a.k] === 'archivo' ? 'goal' : 'way'}">${DATA.autoPrice[a.k] ? (DATA.src[a.k] === 'archivo' ? 'Del archivo' : 'Plantilla') : 'Editado'}</span></td><td class="r money">${money(m)}</td></tr>`; }).join('');
+      return `<tr><td><b>${a.label}</b></td><td class="r">${fmtInt(n)}</td><td class="r"><input class="price" data-k="${a.k}" value="${fmtInt(prices[a.k])}" inputmode="numeric" aria-label="Precio promedio ${a.label}"></td><td><span class="chip ${DATA.src[a.k] === 'archivo' ? 'goal' : 'way'}">${DATA.autoPrice[a.k] ? (DATA.src[a.k] === 'archivo' ? 'Tus ventas' : 'Plantilla') : 'Lo cambiaste vos'}</span></td><td class="r money">${money(m)}</td></tr>`; }).join('');
     $('lTot').textContent = money(tot);
     ['res', 'team', 'lost'].forEach(id => $(id).hidden = false);
     DATA.vs = vs;
@@ -237,9 +296,9 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
     const gap = Math.ceil(2 * v.tk - v.prod);
     const top = ADDS.map(a => [a, v.miss[a.k] * prices[a.k]]).sort((x, y) => y[1] - x[1])[0];
     const w = v.name.trim().split(/\s+/), nom = (w.length > 1 ? w[1] : w[0]).toLowerCase().replace(/^./, c => c.toUpperCase());
-    $('dWa').textContent = [`¡Hola ${nom}! Tu resumen (${$('period').textContent}):`,
+    $('dWa').textContent = [`¡Hola ${nom}! Tu resumen (${DATA.plabel}):`,
       `Art. x Ticket: ${v.tk ? fmt2(v.idx) : '—'} (${n})`,
-      gap > 0 ? `Te faltan ${fmtInt(gap)} productos para llegar a 2,0` : '¡Superaste el objetivo de 2,0!',
+      gap > 0 ? `Te faltan ${fmtInt(gap)} productos para llegar a 2,0` : '¡Ya estás en 2,0 o más!',
       `Ventas de celular: ${fmtInt(v.cel)} · salieron solas: ${fmtInt(v.solo)}`,
       `No facturado en adicionales: ${money(v.lost)}`,
       top && top[1] > 0 ? `Lo que más suma: ofrecer ${top[0].label.toLowerCase()}` : '',
@@ -252,7 +311,11 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
     const ds = parsed.map(r => r.fecha).filter(Boolean).sort((a, b) => a - b);
     const f = d => d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
     DATA = { rows: parsed, autoPrice: {}, src: {} }; prices = {}; sel = null;
-    $('period').textContent = ds.length ? (f(ds[0]) + (f(ds[0]) !== f(ds[ds.length - 1]) ? ' → ' + f(ds[ds.length - 1]) : '')) : 'Período del archivo';
+    DATA.cover = ds.length ? (f(ds[0]) + (f(ds[0]) !== f(ds[ds.length - 1]) ? ' → ' + f(ds[ds.length - 1]) : '')) : 'Período del archivo';
+    $('period').textContent = DATA.cover;
+    const nd = new Set(ds.map(d => d.toDateString())).size;
+    $('cover').textContent = ds.length ? 'El archivo tiene ventas del ' + DATA.cover.replace(' → ', ' al ') + ' (' + nd + ' día' + (nd === 1 ? '' : 's') + ' con ventas). Si exportaste de más, elegí la semana o el mes que querés ver; si exportaste de menos, el resultado va a quedar incompleto.' : '';
+    $('pmode').value = 'all'; fillPeriods();
     $('demotag').hidden = !demo;
     const sucs = [...new Set(parsed.map(r => r.suc).filter(Boolean))].sort();
     $('suc').innerHTML = (sucs.length > 1 ? '<option value="">Todas las sucursales</option>' : '') + sucs.map(s => `<option>${esc(s)}</option>`).join('');
@@ -279,9 +342,27 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
   ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
   $('suc').addEventListener('change', () => { sel = null; render(); });
+  $('pmode').addEventListener('change', () => { sel = null; fillPeriods(); render(); });
+  $('pval').addEventListener('change', () => { sel = null; render(); });
   $('tbody').addEventListener('click', e => { const tr = e.target.closest('tr'); if (!tr) return; sel = decodeURIComponent(tr.dataset.n); render(); $('detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
   document.querySelector('#team thead').addEventListener('click', e => { const th = e.target.closest('th.s'); if (!th) return; const k = th.dataset.k; sortDir = sortK === k ? -sortDir : (k === 'name' ? 1 : -1); sortK = k; render(); });
   $('lbody').addEventListener('change', e => { const i = e.target.closest('.price'); if (!i) return; const v = parseInt(String(i.value).replace(/\D/g, ''), 10); if (v > 0) { prices[i.dataset.k] = v; DATA.autoPrice[i.dataset.k] = false; } render(); });
+  $('dl').addEventListener('click', () => {
+    if (!DATA || !DATA.vs || !window.XLSX) return;
+    const suc = $('suc').value || 'Todas las sucursales';
+    const head = ['Vendedor', 'Productos', 'Tickets', 'Art. x Ticket', 'Nivel', 'Faltan para 2,0', 'Ventas de celular', 'Salieron solas', ...ADDS.map(a => 'Sin ' + a.label.toLowerCase()), 'No facturado ($)'];
+    const body = DATA.vs.map(v => [v.name, v.prod, v.tk, v.tk ? Math.round(v.idx * 100) / 100 : '', level(v.idx)[1], Math.max(0, Math.ceil(2 * v.tk - v.prod)), v.cel, v.solo, ...ADDS.map(a => v.miss[a.k]), Math.round(v.lost)]);
+    const P = DATA.vs.reduce((s, v) => s + v.prod, 0), T = DATA.vs.reduce((s, v) => s + v.tk, 0);
+    body.push(['TOTAL PDV', P, T, T ? Math.round(P / T * 100) / 100 : '', T ? level(P / T)[1] : '', Math.max(0, Math.ceil(2 * T - P)), DATA.vs.reduce((s, v) => s + v.cel, 0), DATA.vs.reduce((s, v) => s + v.solo, 0), ...ADDS.map(a => DATA.vs.reduce((s, v) => s + v.miss[a.k], 0)), Math.round(DATA.vs.reduce((s, v) => s + v.lost, 0))]);
+    const top = [['Informe Art. x Ticket · Riiing'], ['Sucursal', suc], ['Período', DATA.plabel], []];
+    const ws1 = XLSX.utils.aoa_to_sheet([...top, head, ...body]);
+    ws1['!cols'] = head.map((h, i) => ({ wch: i === 0 ? 30 : Math.max(12, h.length + 2) }));
+    const prc = [['Adicional', 'Precio promedio ($)', 'Precio tomado de'], ...ADDS.map(a => [a.label, prices[a.k], DATA.autoPrice[a.k] ? (DATA.src[a.k] === 'archivo' ? 'Tus ventas' : 'Plantilla') : 'Lo cambiaste vos'])];
+    const ws2 = XLSX.utils.aoa_to_sheet(prc); ws2['!cols'] = [{ wch: 34 }, { wch: 20 }, { wch: 20 }];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws1, 'Equipo'); XLSX.utils.book_append_sheet(wb, ws2, 'Precios usados');
+    const safe = s => String(s).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').slice(0, 40);
+    XLSX.writeFile(wb, 'ArtxTicket_' + safe(suc) + '_' + safe(DATA.plabel) + '.xlsx');
+  });
   $('copy').addEventListener('click', () => {
     const text = $('dWa').textContent, ta = $('copyta');
     const ok = () => { $('copied').textContent = 'Copiado: pegalo en WhatsApp.'; };
@@ -293,7 +374,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-botto
     const H = ['Fecha', 'Nombre del Vendedor', 'Tipo de Producto', 'Rubro', 'Nombre de la Sucursal', 'Descripcion del Articulo', 'Comprobante', 'Cantidad', 'Total bruto sin fin.', 'Cant.de Tickets'];
     const rows = [H]; let c = 1000; const d0 = new Date(2026, 11, 1);
     const items = { cel: ['CELULAR', 'ELECTRO', 'CELULAR SAMSUNG GALAXY A07', 349999], hid: ['PROTECCION HYDROGEL', 'ACCESORIOS', 'PROTECTOR HYDROGEL', 23999], fun: ['FUNDAS', 'ACCESORIOS', 'FUNDA SILICONA', 19999], car: ['ENERGIA', 'ACCESORIOS', 'CARGADOR DE PARED 25W', 89999], aur: ['AUDIO', 'ACCESORIOS', 'AURICULAR IN EAR BLUETOOTH', 39999], gar: ['GARANTIA', 'GARANTIA', 'GARANTIA EXTENDIDA CLASICA', 80000] };
-    const vend = { 'Vendedor 1': 0.42, 'Vendedor 2': 0.3, 'Vendedor 3': 0.2, 'Vendedor 4': 0.12, 'Vendedor 5': 0.06 };
+    const vend = { 'EJEMPLO ANA': 0.42, 'EJEMPLO BRUNO': 0.3, 'EJEMPLO CARLA': 0.2, 'EJEMPLO DIEGO': 0.12, 'EJEMPLO EMA': 0.06 };
     let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
     Object.entries(vend).forEach(([v, p]) => { for (let i = 0; i < 40; i++) { c++; const lines = [];
       if (rnd() < 0.55) { lines.push('cel'); ['hid', 'fun', 'car', 'aur', 'gar'].forEach(k => { if (rnd() < p) lines.push(k); }); } else { lines.push(['hid', 'aur', 'car', 'fun'][Math.floor(rnd() * 4)]); if (rnd() < p / 2) lines.push('hid'); }
