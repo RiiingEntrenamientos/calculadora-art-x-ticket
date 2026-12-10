@@ -209,7 +209,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-block
     gap.hidden = false;
     if (need > 0) {
       gap.className = 'gap todo';
-      gap.innerHTML = 'Para llegar a 2,0 tenés <b>' + fmtInt(need) + ' oportunidades de venta</b> por delante. Si tus próximos clientes se llevan <b>3 productos</b>, llegás en <b>' + fmtInt(need) + ' tickets</b>. Con <b>4 productos</b> por ticket, en <b>' + fmtInt(Math.ceil(need / 2)) + '</b>. Mientras más sumes en cada venta, más rápido llegás.';
+      gap.innerHTML = 'Te faltan <b>' + fmtInt(need) + ' productos</b> para llegar a 2,0. Los podés vender en tus próximos <b>' + fmtInt(need) + ' tickets</b>, sumando 1 producto más en cada uno (3 en total), o en <b>' + fmtInt(Math.ceil(need / 2)) + ' tickets</b>, sumando 2 más (4 en total). Mientras más productos por ticket, menos tickets vas a necesitar.';
     } else {
       gap.className = 'gap ok';
       gap.innerHTML = '<b>¡Llegaste a la meta!</b> Vas ' + fmtInt(-need) + ' productos por encima de 2,0. Mientras más, mejor.';
