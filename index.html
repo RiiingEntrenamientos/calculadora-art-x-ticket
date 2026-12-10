@@ -209,7 +209,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-block
     gap.hidden = false;
     if (need > 0) {
       gap.className = 'gap todo';
-      gap.innerHTML = 'Con estas <b>' + fmtInt(f) + '</b> facturas, te faltan <b>' + fmtInt(need) + ' productos</b> para llegar a 2,0. Es sumar 1 adicional en ' + Math.min(100, Math.round(need / f * 100)) + ' de cada 100 ventas.';
+      gap.innerHTML = 'Para llegar a 2,0 tenés <b>' + fmtInt(need) + ' oportunidades de venta</b> por delante. Si tus próximos clientes se llevan <b>3 productos</b>, llegás en <b>' + fmtInt(need) + ' tickets</b>. Con <b>4 productos</b> por ticket, en <b>' + fmtInt(Math.ceil(need / 2)) + '</b>. Mientras más sumes en cada venta, más rápido llegás.';
     } else {
       gap.className = 'gap ok';
       gap.innerHTML = '<b>¡Llegaste a la meta!</b> Vas ' + fmtInt(-need) + ' productos por encima de 2,0. Mientras más, mejor.';
@@ -252,7 +252,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-block
     $('tp').textContent = fmtInt(tp); $('tf').textContent = fmtInt(tf);
     const v = tp && tf ? tp / tf : 0;
     $('ti').textContent = v ? fmt(v) : '—';
-    $('wnote').textContent = v ? level(v)[1] + ' · ' + (v >= 2 ? 'ya estás en 2,0 o más.' : 'te faltan ' + fmtInt(Math.ceil(2 * tf - tp)) + ' productos para 2,0 esta semana.') : 'El promedio de la semana es total de productos ÷ total de facturas.';
+    $('wnote').textContent = v ? level(v)[1] + ' · ' + (v >= 2 ? 'ya estás en 2,0 o más.' : 'tenés ' + fmtInt(Math.ceil(2 * tf - tp)) + ' oportunidades de venta para llegar a 2,0.') : 'El promedio de la semana es total de productos ÷ total de facturas.';
     if (save) store.set('artxtk-week', JSON.stringify(data));
   }
   days.forEach((d, i) => {
@@ -270,7 +270,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-block
     if (p && f && $('exnote').hidden) {
       const v = p / f, need = Math.ceil(2 * f - p);
       L.push('Período: ' + fmt(v) + ' (' + level(v)[1] + ') · ' + fmtInt(p) + ' productos / ' + fmtInt(f) + ' facturas');
-      L.push(need > 0 ? 'Me faltan ' + fmtInt(need) + ' productos para llegar a 2,0' : 'Ya estoy en 2,0 o más');
+      L.push(need > 0 ? 'Tengo ' + fmtInt(need) + ' oportunidades de venta para llegar a 2,0' : 'Ya estoy en 2,0 o más');
     }
     let tp = 0, tf = 0; const dl = [];
     days.forEach((d, i) => { const a = num($('wp' + i).value), b = num($('wf' + i).value); tp += a; tf += b; if (a && b) dl.push(d + ' ' + fmt(a / b)); });
@@ -278,7 +278,7 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-block
       const v = tp / tf, need = Math.ceil(2 * tf - tp);
       L.push('Semana: ' + fmt(v) + ' (' + level(v)[1] + ') · ' + fmtInt(tp) + ' productos / ' + fmtInt(tf) + ' facturas');
       if (dl.length) L.push('Por día: ' + dl.join(' · '));
-      L.push(need > 0 ? 'Me faltan ' + fmtInt(need) + ' productos para 2,0 esta semana' : 'Esta semana superé el 2,0');
+      L.push(need > 0 ? 'Esta semana tengo ' + fmtInt(need) + ' oportunidades de venta para llegar a 2,0' : 'Esta semana superé el 2,0');
     }
     if (L.length === 1) L.push('Todavía no cargué datos.');
     return L.join('\n');
